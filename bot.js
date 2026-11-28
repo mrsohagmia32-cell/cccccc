@@ -9,7 +9,7 @@ const PEXELS_API_KEY =
   "DiqA3nNE1bXk1CaViv1inoLX9HW18I8g6GtECOhrp6y8kdloYRvRZRCd";
 
 const MAX_BOT_ACCOUNTS = 50;
-const TEN_MINUTES_MS = 10 * 60 * 1000;
+const TWO_MINUTES_MS = 2 * 60 * 1000;
 const TWENTY_MINUTES_MS = 20 * 60 * 1000;
 
 const botAccounts = [];
@@ -103,10 +103,10 @@ async function sendToBsBkook(payload) {
   }
 }
 
-// প্রতি ১০ মিনিটে: নতুন বট অ্যাকাউন্ট খোলা + প্রথম পোস্ট
+// প্রতি ২ মিনিটে: নতুন বট অ্যাকাউন্ট খোলা + সেই অ্যাকাউন্ট থেকে একটি পোস্ট
 async function createBotAccountAndPost() {
   if (botAccounts.length >= MAX_BOT_ACCOUNTS) {
-    console.log("Max bot accounts reached. Running scheduled post instead.");
+    console.log("Max bot accounts reached. Publishing post from an existing bot.");
     return createScheduledBotPost();
   }
 
@@ -139,7 +139,7 @@ async function createBotAccountAndPost() {
   if (signupRes && signupRes.ok) {
     const botProfile = { handle, name: topic.name, avatar, location: topic.loc };
     botAccounts.push(botProfile);
-    console.log(`[10m Bot] Created account: ${handle} (${topic.name})`);
+    console.log(`[2m Bot] Created account: ${handle} (${topic.name})`);
 
     const postRes = await sendToBsBkook({
       action: "createPost",
@@ -167,16 +167,16 @@ async function createBotAccountAndPost() {
       }
     });
 
-    console.log(`[10m Bot] First post status for ${handle}:`, postRes.ok ? "SUCCESS" : "FAILED");
+    console.log(`[2m Bot] Posted from new account ${handle}:`, postRes.ok ? "SUCCESS" : "FAILED");
   } else {
-    console.log(`[10m Bot] Signup response:`, signupRes);
+    console.log(`[2m Bot] Signup response:`, signupRes);
   }
 }
 
-// প্রতি ২০ মিনিটে: বিদ্যমান বট অ্যাকাউন্ট থেকে নতুন পোস্ট
+// প্রতি ২০ মিনিটে: পুরাতন বট অ্যাকাউন্টগুলো থেকে নতুন পোস্ট
 async function createScheduledBotPost() {
   if (botAccounts.length === 0) {
-    console.log("[20m Bot] No bot in memory yet, creating one first...");
+    console.log("[20m Bot] No old bot account yet, creating one first...");
     return createBotAccountAndPost();
   }
 
@@ -210,10 +210,9 @@ async function createScheduledBotPost() {
     }
   });
 
-  console.log(`[20m Bot] Posted as ${chosen.handle}:`, postRes.ok ? "SUCCESS" : "FAILED");
+  console.log(`[20m Bot] Posted from old account ${chosen.handle}:`, postRes.ok ? "SUCCESS" : "FAILED");
 }
 
-// Render Web Service health check (সার্ভিস সচল রাখার জন্য হালকা HTTP সার্ভার)
 const PORT = process.env.PORT || 3000;
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -223,8 +222,8 @@ const server = http.createServer((req, res) => {
       botName: "bs_bkook_bot",
       activeBotAccounts: botAccounts.length,
       intervals: {
-        newAccountAndPost: "every 10 minutes",
-        scheduledBotPost: "every 20 minutes"
+        newAccountAndPost: "every 2 minutes",
+        oldAccountsScheduledPost: "every 20 minutes"
       }
     })
   );
@@ -234,7 +233,7 @@ server.listen(PORT, () => {
   console.log(`bs_bkook bot server listening on port ${PORT}`);
 });
 
-// শুরুতেই একবার চালানো, এরপর নির্ধারিত ১০ ও ২০ মিনিট পরপর চালানো
+// শুরুতেই একবার নতুন অ্যাকাউন্ট ও পোস্ট, এরপর প্রতি ২ মিনিটে নতুন অ্যাকাউন্ট+পোস্ট এবং প্রতি ২০ মিনিটে পুরাতনগুলোর পোস্ট
 createBotAccountAndPost();
-setInterval(createBotAccountAndPost, TEN_MINUTES_MS);
+setInterval(createBotAccountAndPost, TWO_MINUTES_MS);
 setInterval(createScheduledBotPost, TWENTY_MINUTES_MS);

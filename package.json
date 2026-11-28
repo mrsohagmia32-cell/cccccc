@@ -1,0 +1,13 @@
+{
+  "name": "bs-bkook-render-bot",
+  "version": "1.0.0",
+  "description": "Automated account and post bot for bs_bkook using Pexels API",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {}
+}
